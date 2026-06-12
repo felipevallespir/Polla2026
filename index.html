@@ -125,7 +125,7 @@
       <button class="btn" type="submit" id="btnGo" style="width:100%; font-size:1rem">⚽ ENTRAR</button>
     </form>
     <div class="lmsg" id="lgMsg"></div>
-    <p class="pill" style="margin-top:10px">Clave admin: <b>MUNDIAL2026</b> (sirve en minúsculas) · versión v8</p>
+    <p class="pill" style="margin-top:10px">Polla Mundial FIFA 2026 · versión v9</p>
     <div class="pill" id="cloudStat" style="margin-top:6px"></div>
   </div>
 </div>
@@ -148,7 +148,7 @@
   <section id="tab-datos" class="hidden"></section>
   <section id="tab-reglas" class="hidden"></section>
 </main>
-<footer>🏆 Polla Mundial FIFA 2026 · Hora chilena (America/Santiago) · Resultados automáticos vía ESPN · v7</footer>
+<footer>🏆 Polla Mundial FIFA 2026 · Hora chilena (America/Santiago) · Resultados automáticos vía ESPN · v9</footer>
 </div>
 
 <script>
@@ -260,6 +260,7 @@ MATCHES.forEach(function(m){ MATCH_BY_PAIR[[m.home,m.away].sort().join("|")] = m
 
 // ============ ESTADO Y SESIÓN ============
 var SKEY = "polla2026_v2", SESS = "polla2026_sess", HOUR = 3600*1000;
+var GRACE_DEFAULT = Date.parse("2026-06-13T03:59:59Z"); // gracia activa por defecto hasta el final de HOY 12-jun (hora chilena)
 var DEFAULT_ADMIN = "h238807285"; // hash de MUNDIAL2026
 function hash(s){ var h=5381; for(var i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return "h"+h; }
 function load(){
@@ -271,10 +272,11 @@ function load(){
       d.lastSync=d.lastSync||0; d.autoSync=(d.autoSync!==false); d.adminPass=d.adminPass||DEFAULT_ADMIN;
       d.config=d.config||{exact:3, outcome:1, champBonus:10};
       d.players=d.players||[]; d.results=d.results||{};
+      if(d.graceUntil===undefined) d.graceUntil = GRACE_DEFAULT;
       return d;
     }
   }catch(e){}
-  return { players:[], results:{}, koTeams:{}, kickoffs:{}, live:{}, locks:{}, realChampion:"", lastSync:0, autoSync:true, adminPass:DEFAULT_ADMIN, config:{exact:3, outcome:1, champBonus:10} };
+  return { players:[], results:{}, koTeams:{}, kickoffs:{}, live:{}, locks:{}, realChampion:"", lastSync:0, autoSync:true, adminPass:DEFAULT_ADMIN, graceUntil:GRACE_DEFAULT, config:{exact:3, outcome:1, champBonus:10} };
 }
 var S = load();
 var session = null;
@@ -292,7 +294,13 @@ function getPlayer(id){ for(var i=0;i<S.players.length;i++) if(S.players[i].id==
 function kickoff(mid){ return S.kickoffs[mid] || KNOWN_UTC[mid] || null; }
 
 // ============ BLOQUEOS (1 h antes) ============
-function isLocked(mid){ var u=kickoff(mid); return !!u && Date.now() >= (Date.parse(u)-HOUR); }
+function graceActive(){ return !!(S.graceUntil && Date.now() < S.graceUntil); }
+function isLocked(mid){
+  var u=kickoff(mid); if(!u) return false;
+  var t=Date.parse(u);
+  if(graceActive()) return Date.now() >= (t + HOUR); // gracia: se puede pronosticar hasta 1 h DESPUÉS del inicio
+  return Date.now() >= (t - HOUR); // regla normal: cierra 1 h antes
+}
 function champDeadline(){
   var first = null;
   KO_MATCHES.forEach(function(m){
@@ -397,7 +405,7 @@ function doEnter(){
     if(!pass){ msg("Escribe la contraseña."); return; }
     if(who==="__admin"){
       if(pass.toUpperCase()==="MUNDIAL2026"){ S.adminPass = DEFAULT_ADMIN; save(); }
-      else if(S.adminPass !== hash(pass)){ msg("⛔ Contraseña de admin incorrecta. La clave es MUNDIAL2026 (sirve en minúsculas)."); return; }
+      else if(S.adminPass !== hash(pass)){ msg("⛔ Contraseña de admin incorrecta."); return; }
       session = {type:"admin", name:"Admin"}; saveSession(); enterApp(); return;
     }
     if(who==="__new"){
@@ -598,7 +606,7 @@ function renderHoy(){
   html += '</div><div class="card"><div class="row">'
     +'<button class="btn" onclick="syncESPN(true)">🔄 Actualizar resultados ahora</button>'
     +(isAdmin()?('<label class="pill" style="cursor:pointer"><input type="checkbox" '+(S.autoSync?"checked":"")+' onchange="S.autoSync=this.checked; save();"> Actualización automática</label>'):'')
-    +'</div><p class="pill" style="margin-top:8px">⚽ Resultados automáticos al final de cada partido (ESPN) · 🔒 Pronósticos se cierran 1 h antes · Hora chilena.</p></div>';
+    +'</div><p class="pill" style="margin-top:8px">⚽ Resultados automáticos al final de cada partido (ESPN) · '+(graceActive()?'🎁 HOY: pronósticos válidos hasta 1 h después del inicio':'🔒 Pronósticos se cierran 1 h antes')+' · Hora chilena.</p></div>';
   $("#tab-hoy").innerHTML = html;
 }
 
@@ -654,7 +662,8 @@ function renderPron(){
     p = myPlayer();
     if(!p){ el.innerHTML = '<p class="pill">Sesión inválida.</p>'; return; }
     html += '<div class="card"><h2>✏️ Pronósticos de '+esc(p.name)+' ⚽</h2>'
-      +'<p class="pill">🔒 Cada pronóstico se cierra 1 hora antes del partido. ¡No llegues tarde al estadio!</p></div>';
+      +'<p class="pill">'+(graceActive()?'🎁 HOY puedes pronosticar hasta 1 hora DESPUÉS del inicio de cada partido.':'🔒 Cada pronóstico se cierra 1 hora antes del partido. ¡No llegues tarde al estadio!')+'</p>'
+      +'<div class="row" style="margin-top:8px"><button class="btn sec" onclick="changeMyPass()">🔑 Cambiar mi contraseña</button></div></div>';
     if(!p.champion) html += '<div class="warn">'+CHAMP_MSG+'</div>';
   }
   var chLock = !isAdmin() && champLocked();
@@ -848,7 +857,7 @@ function pushShared(){
   if(!cloudOn()) return;
   S.sharedU = Date.now(); lastPushAt = Date.now(); rawSave();
   var sh = {results:S.results, koTeams:S.koTeams, kickoffs:S.kickoffs, live:S.live, locks:S.locks,
-            realChampion:S.realChampion, config:S.config, adminPass:S.adminPass, u:S.sharedU};
+            realChampion:S.realChampion, config:S.config, adminPass:S.adminPass, graceUntil:S.graceUntil, u:S.sharedU};
   cloudFetch("/shared", "PUT", sh).catch(function(){});
 }
 function schedulePush(){
@@ -868,6 +877,7 @@ function applyShared(sh){
   S.realChampion = sh.realChampion||"";
   if(sh.config) S.config = sh.config;
   if(sh.adminPass) S.adminPass = sh.adminPass;
+  if(sh.graceUntil!==undefined) S.graceUntil = sh.graceUntil;
   S.sharedU = sh.u || Date.now();
   return true;
 }
@@ -960,6 +970,9 @@ function renderDatos(){
   +'Acierto <input type="number" min="0" value="'+cfg.outcome+'" onchange="S.config.outcome=+this.value; save(); renderTabla(); renderReglas();">'
   +'Bono campeón <input type="number" min="0" value="'+cfg.champBonus+'" onchange="S.config.champBonus=+this.value; save(); renderTabla(); renderReglas();">'
   +'</div></div>'
+  +'<div class="card"><h2>⏱️ Período de gracia</h2>'
+  +'<p class="pill" style="margin-bottom:8px">'+(graceActive()?('🎁 ACTIVA hasta '+fmtCL(new Date(S.graceUntil),{timeZone:TZ,hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"})+' (hora chilena): se puede pronosticar hasta 1 h después del inicio de cada partido.'):'Inactiva: rige la regla normal (los pronósticos cierran 1 h antes de cada partido).')+'</p>'
+  +'<div class="row"><button class="btn" onclick="activateGraceToday()">🎁 Activar por hoy</button><button class="btn sec" onclick="deactivateGrace()">Desactivar</button></div></div>'
   +'<div class="card"><h2>🔑 Contraseña de administrador</h2><div class="row">'
   +'<input type="password" id="newAdminPass" placeholder="Nueva contraseña">'
   +'<button class="btn" onclick="var v=document.getElementById(\'newAdminPass\').value; if(v){S.adminPass=hash(v); save(); alert(\'Contraseña de admin actualizada. MUNDIAL2026 seguirá sirviendo como clave maestra.\');}">Cambiar</button>'
@@ -975,7 +988,13 @@ function renderDatos(){
   +'<label class="btn sec" style="cursor:pointer">⬆️ Importar JSON<input type="file" accept=".json" style="display:none" onchange="importData(this)"></label>'
   +'<button class="btn danger" onclick="resetAll()">🗑️ Borrar todo</button>'
   +'</div></div>'
-  +'<div class="card"><h2>👥 Participantes</h2>'+list+'</div>';
+  +'<div class="card"><h2>👥 Participantes</h2>'
+  +'<div class="row" style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border)">'
+  +'<input type="text" id="npName" placeholder="Nombre del participante">'
+  +'<input type="text" id="npPass" placeholder="Clave genérica (ej: polla2026)">'
+  +'<button class="btn" onclick="addPlayerAdmin()">➕ Agregar</button>'
+  +'</div><p class="pill" style="margin-bottom:8px">El participante entra con esa clave genérica y puede cambiarla con el botón 🔑 de su pestaña de pronósticos.</p>'
+  +list+'</div>';
 }
 function resetPass(id){
   var p = getPlayer(id); if(!p) return;
@@ -1016,6 +1035,42 @@ function resetAll(){
   if(!confirm("¿Borrar TODOS los datos de la polla? Esta acción no se puede deshacer.")) return;
   try{ STORE.removeItem(SKEY); STORE.removeItem("polla2026_v1"); STORE.removeItem(SESS); }catch(e){}
   location.reload();
+}
+
+function addPlayerAdmin(){
+  if(!isAdmin()) return;
+  var nameEl=document.getElementById("npName"), passEl=document.getElementById("npPass");
+  var name=nameEl.value.replace(/^\s+|\s+$/g,""), pass=passEl.value.replace(/^\s+|\s+$/g,"");
+  if(!name||!pass){ alert("Escribe el nombre y una clave genérica."); return; }
+  for(var i=0;i<S.players.length;i++) if(S.players[i].name.toLowerCase()===name.toLowerCase()){ alert("Ese nombre ya está inscrito."); return; }
+  var np={id:"p"+Date.now(), name:name, pass:hash(pass), preds:{}, champion:""};
+  S.players.push(np); save();
+  try{ pushPlayer(np); }catch(e){}
+  alert("✅ "+name+" agregado. Su clave es: "+pass+" (podrá cambiarla al entrar).");
+  refreshWho(); renderDatos(); renderPron(); renderTabla();
+}
+function changeMyPass(){
+  var p = myPlayer(); if(!p) return;
+  var v = prompt("Nueva contraseña para "+p.name+":");
+  if(v===null) return;
+  v = String(v).replace(/^\s+|\s+$/g,"");
+  if(!v){ alert("La contraseña no puede estar vacía."); return; }
+  p.pass = hash(v); save();
+  try{ pushPlayer(p); }catch(e){}
+  alert("✅ Contraseña actualizada. Úsala en tu próximo ingreso.");
+}
+function activateGraceToday(){
+  if(!isAdmin()) return;
+  S.graceUntil = Date.parse(clDayKey(new Date())+"T23:59:59-04:00");
+  save(); try{ pushShared(); }catch(e){}
+  renderDatos(); renderHoy(); renderPron();
+  alert("🎁 Gracia activada por hoy: se puede pronosticar hasta 1 hora después del inicio de cada partido.");
+}
+function deactivateGrace(){
+  if(!isAdmin()) return;
+  S.graceUntil = 0;
+  save(); try{ pushShared(); }catch(e){}
+  renderDatos(); renderHoy(); renderPron();
 }
 
 // ============ INICIO ============
