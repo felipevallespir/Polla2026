@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<!-- POLLA MUNDIAL FIFA 2026 - v7 (reescrita: ingreso simple, JS compatible, tema claro mundialista) -->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚽ Polla Mundial 2026 🏆</title>
+<style>
+  :root{
+    --field:#006847; --field2:#00794e; --bg:#f4f7f2; --card:#ffffff; --ink:#1c3038;
+    --muted:#5d7486; --green:#00936e; --gold:#d9a514; --goldsoft:#fff3d6;
+    --red:#d80027; --blue:#0052b4; --border:#dde6dd; --rowlock:#f3f4f2;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Segoe UI',system-ui,Arial,sans-serif; color:var(--ink); min-height:100vh;
+    background:var(--bg);
+    background-image:
+      radial-gradient(circle at 8% 5%, rgba(216,0,39,.06), transparent 35%),
+      radial-gradient(circle at 92% 8%, rgba(0,82,180,.07), transparent 35%),
+      radial-gradient(circle at 50% 100%, rgba(0,104,71,.08), transparent 45%);
+    background-attachment:fixed;}
+  .wcband{height:7px; background:linear-gradient(90deg, var(--red) 0 33.3%, var(--field) 33.3% 66.6%, var(--blue) 66.6% 100%);}
+  header{background:linear-gradient(135deg, var(--field), var(--field2) 60%, #0a8a5c); color:#fff; padding:22px 16px 14px; text-align:center; position:relative; overflow:hidden;}
+  header::before{content:"⚽"; position:absolute; font-size:9rem; opacity:.10; left:-24px; top:-34px; transform:rotate(-15deg);}
+  header::after{content:"🏆"; position:absolute; font-size:8rem; opacity:.10; right:-18px; bottom:-42px; transform:rotate(12deg);}
+  header h1{font-size:1.8rem; letter-spacing:2px; text-shadow:0 2px 8px rgba(0,0,0,.25);}
+  header h1 span{color:#ffd166;}
+  header .hosts{font-size:1.25rem; margin-top:4px; letter-spacing:6px;}
+  header p{color:#d6efe4; font-size:.84rem; margin-top:4px;}
+  nav{display:flex; justify-content:center; gap:6px; flex-wrap:wrap; padding:10px; background:var(--card); position:sticky; top:0; z-index:50; box-shadow:0 2px 10px rgba(20,60,40,.12); border-bottom:1px solid var(--border);}
+  nav button{background:#eef4ee; color:var(--ink); border:1px solid var(--border); padding:9px 16px; border-radius:20px; cursor:pointer; font-size:.88rem; font-weight:600;}
+  nav button:hover{border-color:var(--green);}
+  nav button.active{background:var(--field); color:#fff; border-color:var(--field);}
+  nav button.logout{border-color:var(--red); color:var(--red); margin-left:8px; background:#fff;}
+  main{max-width:980px; margin:0 auto; padding:16px;}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:16px; box-shadow:0 3px 10px rgba(20,60,40,.07);}
+  .card h2{font-size:1.12rem; margin-bottom:12px; color:var(--field);}
+  table{width:100%; border-collapse:collapse; font-size:.9rem;}
+  th,td{padding:8px 6px; text-align:left; border-bottom:1px solid var(--border);}
+  th{color:var(--muted); font-size:.78rem; text-transform:uppercase;}
+  .rank{font-weight:700; color:var(--gold); width:34px;}
+  .pts{font-weight:700; color:var(--field); text-align:right;}
+  .row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  input[type=text], input[type=password], select{background:#fff; border:1.5px solid #c9d6c9; color:var(--ink); padding:9px 10px; border-radius:8px; font-size:.95rem;}
+  input[type=number]{width:52px; background:#fff; border:1.5px solid #c9d6c9; color:var(--ink); padding:8px 4px; border-radius:8px; font-size:1rem; text-align:center;}
+  input:disabled, select:disabled{background:var(--rowlock); color:#9aa8a0; cursor:not-allowed;}
+  input:focus, select:focus{outline:none; border-color:var(--green);}
+  button.btn{background:var(--field); color:#fff; border:none; padding:10px 18px; border-radius:8px; font-weight:700; cursor:pointer; font-size:.92rem;}
+  button.btn:hover{background:var(--field2);}
+  button.btn.sec{background:#eef4ee; color:var(--ink); border:1px solid var(--border);}
+  button.btn.danger{background:var(--red); color:#fff;}
+  .match{display:grid; grid-template-columns:1fr auto 1fr; gap:6px; align-items:center; padding:10px 8px; border-bottom:1px solid var(--border);}
+  .match:last-child{border-bottom:none;}
+  .team{display:flex; align-items:center; gap:6px; font-size:.92rem;}
+  .team.right{justify-content:flex-end; text-align:right;}
+  .team .flag{font-size:1.3rem;}
+  .score-box{display:flex; align-items:center; gap:4px;}
+  .mdate{grid-column:1/-1; font-size:.74rem; color:var(--muted); text-align:center; margin-bottom:-4px;}
+  .badge{display:inline-block; padding:2px 8px; border-radius:10px; font-size:.72rem; font-weight:700;}
+  .b3{background:var(--green); color:#fff;} .b1{background:var(--gold); color:#fff;} .b0{background:#eef0ec; color:var(--muted); border:1px solid var(--border);}
+  .blive{background:var(--red); color:#fff; animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+  details{background:var(--card); border:1px solid var(--border); border-radius:14px; margin-bottom:10px; box-shadow:0 2px 8px rgba(20,60,40,.06);}
+  details summary{padding:13px 16px; cursor:pointer; font-weight:700; color:var(--field); list-style:none;}
+  details summary::before{content:"▸ ";}
+  details[open] summary::before{content:"▾ ";}
+  details .inner{padding:0 14px 14px;}
+  .pill{font-size:.76rem; color:var(--muted);}
+  .notice{background:var(--goldsoft); border:1px solid var(--gold); border-radius:10px; padding:10px; font-size:.85rem; margin-bottom:12px;}
+  .warn{background:#ffe9ee; border:1.5px solid var(--red); color:#8c0f26; border-radius:10px; padding:12px; font-size:.9rem; margin-bottom:14px; font-weight:600;}
+  .hidden{display:none !important;}
+  .adv-sel{grid-column:1/-1; text-align:center; font-size:.8rem;}
+  .adv-sel select{font-size:.8rem; padding:4px 8px;}
+  .today-match{display:grid; grid-template-columns:64px 1fr auto 1fr; gap:8px; align-items:center; padding:12px 8px; border-bottom:1px solid var(--border);}
+  .today-match:last-child{border-bottom:none;}
+  .t-hora{font-weight:800; color:var(--field); font-size:1.02rem;}
+  .t-score{font-weight:800; font-size:1.2rem; min-width:54px; text-align:center; color:var(--ink);}
+  .t-status{grid-column:1/-1; text-align:center; font-size:.74rem; color:var(--muted); margin-top:-6px;}
+  footer{text-align:center; color:var(--muted); font-size:.76rem; padding:20px;}
+  #syncInfo{font-size:.76rem; color:var(--muted); text-align:center; padding:5px;}
+  /* ---------- LOGIN ---------- */
+  #login{position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:16px; overflow:auto;
+    background:linear-gradient(180deg, #eef6ef, #e3efe6);
+    background-image:
+      radial-gradient(circle at 12% 12%, rgba(216,0,39,.10), transparent 35%),
+      radial-gradient(circle at 88% 15%, rgba(0,82,180,.10), transparent 35%),
+      radial-gradient(circle at 50% 95%, rgba(0,104,71,.14), transparent 50%);}
+  .login-card{background:#fff; border:1px solid var(--border); border-radius:20px; padding:26px 24px; max-width:430px; width:100%; text-align:center; box-shadow:0 14px 44px rgba(10,60,40,.22);}
+  .login-card .topband{height:7px; border-radius:6px; margin:-10px -8px 14px; background:linear-gradient(90deg, var(--red) 0 33.3%, var(--field) 33.3% 66.6%, var(--blue) 66.6% 100%);}
+  .login-card .ball{font-size:3.2rem;}
+  .login-card h1{font-size:1.45rem; letter-spacing:1.5px; margin:6px 0 2px; color:var(--field);}
+  .login-card h1 span{color:var(--gold);}
+  .login-card .hosts{letter-spacing:8px; font-size:1.2rem; margin-bottom:10px;}
+  .login-card .fld{display:flex; flex-direction:column; gap:6px; margin:12px 0; text-align:left;}
+  .login-card label{font-size:.78rem; color:var(--muted); text-transform:uppercase; font-weight:700;}
+  .login-card input, .login-card select{width:100%;}
+  .lmsg{color:var(--red); font-size:.86rem; min-height:20px; margin-top:8px; font-weight:600;}
+  @media(max-width:540px){ .team{font-size:.8rem;} .today-match{grid-template-columns:50px 1fr auto 1fr;} }
+</style>
+</head>
+<body>
+<!-- ============ LOGIN ============ -->
+<div id="login">
+  <div class="login-card">
+    <div class="topband"></div>
+    <div class="ball">⚽ 🏆 ⚽</div>
+    <h1>POLLA <span>MUNDIAL 2026</span></h1>
+    <div class="hosts">🇨🇦 🇲🇽 🇺🇸</div>
+    <p class="pill">48 selecciones · 104 partidos · Un solo campeón</p>
+    <form id="loginForm" autocomplete="off">
+      <div class="fld">
+        <label>¿Quién eres?</label>
+        <select id="who">
+          <option value="">— Elige tu nombre —</option>
+        </select>
+      </div>
+      <div class="fld hidden" id="fldName">
+        <label>Tu nombre</label>
+        <input type="text" id="lgName" placeholder="Ej: Felipe">
+      </div>
+      <div class="fld">
+        <label id="passLabel">Contraseña</label>
+        <input type="password" id="lgPass" placeholder="••••••">
+      </div>
+      <button class="btn" type="submit" id="btnGo" style="width:100%; font-size:1rem">⚽ ENTRAR</button>
+    </form>
+    <div class="lmsg" id="lgMsg"></div>
+    <p class="pill" style="margin-top:10px">Clave admin: <b>MUNDIAL2026</b> (sirve en minúsculas) · versión v8</p>
+    <div class="pill" id="cloudStat" style="margin-top:6px"></div>
+  </div>
+</div>
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+<div class="wcband"></div>
+<header>
+  <h1>⚽ COPA <span>MUNDIAL 2026</span> 🏆</h1>
+  <div class="hosts">🇨🇦 🇲🇽 🇺🇸</div>
+  <p>48 selecciones · 12 grupos · 104 partidos · 11 jun – 19 jul · ¡Que gane el mejor pronóstico!</p>
+</header>
+<div class="wcband"></div>
+<nav id="mainNav"></nav>
+<div id="syncInfo"></div>
+<main>
+  <section id="tab-hoy"></section>
+  <section id="tab-tabla" class="hidden"></section>
+  <section id="tab-pron" class="hidden"></section>
+  <section id="tab-res" class="hidden"></section>
+  <section id="tab-datos" class="hidden"></section>
+  <section id="tab-reglas" class="hidden"></section>
+</main>
+<footer>🏆 Polla Mundial FIFA 2026 · Hora chilena (America/Santiago) · Resultados automáticos vía ESPN · v7</footer>
+</div>
+
+<script>
+"use strict";
+// ============ ALMACENAMIENTO SEGURO + ERRORES VISIBLES ============
+var STORE;
+(function(){
+  try{ var t = window["localStorage"]; t.setItem("__t","1"); t.removeItem("__t"); STORE = t; }
+  catch(e){
+    var _d = {};
+    STORE = { getItem:function(k){ return (k in _d) ? _d[k] : null; },
+              setItem:function(k,v){ _d[k] = String(v); },
+              removeItem:function(k){ delete _d[k]; } };
+  }
+})();
+window.addEventListener("error", function(e){
+  try{
+    var m = "⚠️ Error: " + (e.message || "desconocido");
+    var el = document.getElementById("syncInfo"); if(el) el.textContent = m;
+    var lm = document.getElementById("lgMsg"); if(lm) lm.textContent = m;
+  }catch(_){}
+});
+
+// ============ DATOS DEL TORNEO ============
+var FLAGS = {
+"México":"🇲🇽","Sudáfrica":"🇿🇦","Corea del Sur":"🇰🇷","Chequia":"🇨🇿",
+"Canadá":"🇨🇦","Bosnia y Herzegovina":"🇧🇦","Catar":"🇶🇦","Suiza":"🇨🇭",
+"Brasil":"🇧🇷","Marruecos":"🇲🇦","Haití":"🇭🇹","Escocia":"🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+"Estados Unidos":"🇺🇸","Paraguay":"🇵🇾","Australia":"🇦🇺","Turquía":"🇹🇷",
+"Alemania":"🇩🇪","Curazao":"🇨🇼","Costa de Marfil":"🇨🇮","Ecuador":"🇪🇨",
+"Países Bajos":"🇳🇱","Japón":"🇯🇵","Suecia":"🇸🇪","Túnez":"🇹🇳",
+"Bélgica":"🇧🇪","Egipto":"🇪🇬","Irán":"🇮🇷","Nueva Zelanda":"🇳🇿",
+"España":"🇪🇸","Cabo Verde":"🇨🇻","Arabia Saudita":"🇸🇦","Uruguay":"🇺🇾",
+"Francia":"🇫🇷","Senegal":"🇸🇳","Irak":"🇮🇶","Noruega":"🇳🇴",
+"Argentina":"🇦🇷","Argelia":"🇩🇿","Austria":"🇦🇹","Jordania":"🇯🇴",
+"Portugal":"🇵🇹","RD Congo":"🇨🇩","Uzbekistán":"🇺🇿","Colombia":"🇨🇴",
+"Inglaterra":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","Croacia":"🇭🇷","Ghana":"🇬🇭","Panamá":"🇵🇦"
+};
+var ESPN_MAP = {
+"Mexico":"México","South Africa":"Sudáfrica","South Korea":"Corea del Sur","Czechia":"Chequia","Czech Republic":"Chequia",
+"Canada":"Canadá","Bosnia-Herzegovina":"Bosnia y Herzegovina","Bosnia and Herzegovina":"Bosnia y Herzegovina","Qatar":"Catar","Switzerland":"Suiza",
+"Brazil":"Brasil","Morocco":"Marruecos","Haiti":"Haití","Scotland":"Escocia",
+"United States":"Estados Unidos","USA":"Estados Unidos","Paraguay":"Paraguay","Australia":"Australia","Türkiye":"Turquía","Turkey":"Turquía",
+"Germany":"Alemania","Curacao":"Curazao","Curaçao":"Curazao","Ivory Coast":"Costa de Marfil","Côte d'Ivoire":"Costa de Marfil","Ecuador":"Ecuador",
+"Netherlands":"Países Bajos","Japan":"Japón","Sweden":"Suecia","Tunisia":"Túnez",
+"Belgium":"Bélgica","Egypt":"Egipto","Iran":"Irán","New Zealand":"Nueva Zelanda",
+"Spain":"España","Cape Verde":"Cabo Verde","Cape Verde Islands":"Cabo Verde","Saudi Arabia":"Arabia Saudita","Uruguay":"Uruguay",
+"France":"Francia","Senegal":"Senegal","Iraq":"Irak","Norway":"Noruega",
+"Argentina":"Argentina","Algeria":"Argelia","Austria":"Austria","Jordan":"Jordania",
+"Portugal":"Portugal","DR Congo":"RD Congo","Congo DR":"RD Congo","Democratic Republic of the Congo":"RD Congo","Uzbekistan":"Uzbekistán","Colombia":"Colombia",
+"England":"Inglaterra","Croatia":"Croacia","Ghana":"Ghana","Panama":"Panamá"
+};
+var GROUPS = {
+A:["México","Sudáfrica","Corea del Sur","Chequia"],
+B:["Canadá","Bosnia y Herzegovina","Catar","Suiza"],
+C:["Brasil","Marruecos","Haití","Escocia"],
+D:["Estados Unidos","Paraguay","Australia","Turquía"],
+E:["Alemania","Curazao","Costa de Marfil","Ecuador"],
+F:["Países Bajos","Japón","Suecia","Túnez"],
+G:["Bélgica","Egipto","Irán","Nueva Zelanda"],
+H:["España","Cabo Verde","Arabia Saudita","Uruguay"],
+I:["Francia","Senegal","Irak","Noruega"],
+J:["Argentina","Argelia","Austria","Jordania"],
+K:["Portugal","RD Congo","Uzbekistán","Colombia"],
+L:["Inglaterra","Croacia","Ghana","Panamá"]
+};
+var KNOWN_UTC = {
+GA1:"2026-06-11T19:00Z", GA2:"2026-06-12T02:00Z",
+GB1:"2026-06-12T19:00Z", GD1:"2026-06-13T01:00Z",
+GB2:"2026-06-13T19:00Z", GC1:"2026-06-13T22:00Z", GC2:"2026-06-14T01:00Z", GD2:"2026-06-14T04:00Z",
+GE1:"2026-06-14T17:00Z", GF1:"2026-06-14T20:00Z", GE2:"2026-06-14T23:00Z", GF2:"2026-06-15T02:00Z",
+GH1:"2026-06-15T16:00Z", GG1:"2026-06-15T19:00Z", GH2:"2026-06-15T22:00Z", GG2:"2026-06-16T01:00Z"
+};
+var MD_DATES = {
+A:["11 jun","11 jun","18 jun","24 jun"], B:["12 jun","13 jun","18 jun","24 jun"],
+C:["13 jun","13 jun","19 jun","24 jun"], D:["12 jun","13 jun","19 jun","25 jun"],
+E:["14 jun","14 jun","20 jun","25 jun"], F:["14 jun","14 jun","20 jun","25 jun"],
+G:["15 jun","15 jun","21 jun","26 jun"], H:["15 jun","15 jun","21 jun","26 jun"],
+I:["16 jun","16 jun","22 jun","26 jun"], J:["16 jun","16 jun","22 jun","27 jun"],
+K:["17 jun","17 jun","23 jun","27 jun"], L:["17 jun","17 jun","23 jun","27 jun"]
+};
+var MATCHES = [];
+Object.keys(GROUPS).forEach(function(g){
+  var t = GROUPS[g], d = MD_DATES[g];
+  MATCHES.push(
+    {id:"G"+g+"1", grp:g, md:1, home:t[0], away:t[1], date:d[0]},
+    {id:"G"+g+"2", grp:g, md:1, home:t[2], away:t[3], date:d[1]},
+    {id:"G"+g+"3", grp:g, md:2, home:t[0], away:t[2], date:d[2]},
+    {id:"G"+g+"4", grp:g, md:2, home:t[3], away:t[1], date:d[2]},
+    {id:"G"+g+"5", grp:g, md:3, home:t[3], away:t[0], date:d[3]},
+    {id:"G"+g+"6", grp:g, md:3, home:t[1], away:t[2], date:d[3]}
+  );
+});
+var KO_ROUNDS = [
+  {key:"R32", name:"Dieciseisavos de final", n:16, dates:"28 jun – 3 jul", from:Date.parse("2026-06-28T07:00Z"), to:Date.parse("2026-07-04T07:00Z")},
+  {key:"R16", name:"Octavos de final", n:8, dates:"4 – 7 jul", from:Date.parse("2026-07-04T07:00Z"), to:Date.parse("2026-07-09T07:00Z")},
+  {key:"QF",  name:"Cuartos de final", n:4, dates:"9 – 11 jul", from:Date.parse("2026-07-09T07:00Z"), to:Date.parse("2026-07-14T07:00Z")},
+  {key:"SF",  name:"Semifinales", n:2, dates:"14 – 15 jul", from:Date.parse("2026-07-14T07:00Z"), to:Date.parse("2026-07-18T07:00Z")},
+  {key:"TP",  name:"Tercer puesto", n:1, dates:"18 jul", from:Date.parse("2026-07-18T07:00Z"), to:Date.parse("2026-07-19T07:00Z")},
+  {key:"FIN", name:"Final", n:1, dates:"19 jul", from:Date.parse("2026-07-19T07:00Z"), to:Date.parse("2026-08-01T07:00Z")}
+];
+var KO_MATCHES = [];
+KO_ROUNDS.forEach(function(r){ for(var i=1;i<=r.n;i++) KO_MATCHES.push({id:r.key+i, round:r.key, roundName:r.name, num:i, dates:r.dates}); });
+var ALL_TEAMS = [];
+Object.keys(GROUPS).forEach(function(g){ GROUPS[g].forEach(function(t){ ALL_TEAMS.push(t); }); });
+ALL_TEAMS.sort(function(a,b){ return a.localeCompare(b,'es'); });
+var MATCH_BY_PAIR = {};
+MATCHES.forEach(function(m){ MATCH_BY_PAIR[[m.home,m.away].sort().join("|")] = m; });
+
+// ============ ESTADO Y SESIÓN ============
+var SKEY = "polla2026_v2", SESS = "polla2026_sess", HOUR = 3600*1000;
+var DEFAULT_ADMIN = "h238807285"; // hash de MUNDIAL2026
+function hash(s){ var h=5381; for(var i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return "h"+h; }
+function load(){
+  try{
+    var raw = STORE.getItem(SKEY) || STORE.getItem("polla2026_v1");
+    if(raw){
+      var d = JSON.parse(raw);
+      d.kickoffs=d.kickoffs||{}; d.live=d.live||{}; d.locks=d.locks||{}; d.koTeams=d.koTeams||{};
+      d.lastSync=d.lastSync||0; d.autoSync=(d.autoSync!==false); d.adminPass=d.adminPass||DEFAULT_ADMIN;
+      d.config=d.config||{exact:3, outcome:1, champBonus:10};
+      d.players=d.players||[]; d.results=d.results||{};
+      return d;
+    }
+  }catch(e){}
+  return { players:[], results:{}, koTeams:{}, kickoffs:{}, live:{}, locks:{}, realChampion:"", lastSync:0, autoSync:true, adminPass:DEFAULT_ADMIN, config:{exact:3, outcome:1, champBonus:10} };
+}
+var S = load();
+var session = null;
+try{ session = JSON.parse(STORE.getItem(SESS) || "null"); }catch(e){ session = null; }
+function rawSave(){ try{ STORE.setItem(SKEY, JSON.stringify(S)); }catch(e){} }
+function save(){ rawSave(); try{ schedulePush(); }catch(e){} }
+function saveSession(){ try{ if(session) STORE.setItem(SESS, JSON.stringify(session)); else STORE.removeItem(SESS); }catch(e){} }
+function isAdmin(){ return !!(session && session.type==="admin"); }
+function myPlayer(){
+  if(!(session && session.type==="player")) return null;
+  for(var i=0;i<S.players.length;i++) if(S.players[i].id===session.id) return S.players[i];
+  return null;
+}
+function getPlayer(id){ for(var i=0;i<S.players.length;i++) if(S.players[i].id===id) return S.players[i]; return null; }
+function kickoff(mid){ return S.kickoffs[mid] || KNOWN_UTC[mid] || null; }
+
+// ============ BLOQUEOS (1 h antes) ============
+function isLocked(mid){ var u=kickoff(mid); return !!u && Date.now() >= (Date.parse(u)-HOUR); }
+function champDeadline(){
+  var first = null;
+  KO_MATCHES.forEach(function(m){
+    if(m.round!=="R32") return;
+    var u = kickoff(m.id); if(!u) return;
+    var t = Date.parse(u);
+    if(first===null || t<first) first = t;
+  });
+  if(first===null) first = Date.parse("2026-06-28T16:00Z");
+  return first - HOUR;
+}
+function champLocked(){ return Date.now() >= champDeadline(); }
+var LOCK_MSG = "🔒 Pronóstico cerrado: no se puede ingresar ni modificar desde 1 hora antes del inicio del partido.";
+var CHAMP_MSG = "🏆 OBLIGATORIO: antes de pronosticar los dieciseisavos debes ingresar tu CAMPEÓN del Mundial (se bloquea 1 hora antes del primer cruce).";
+
+// ============ PUNTAJE ============
+function emptyVal(x){ return x===undefined || x===null || x===""; }
+function scoreMatch(pred, real, cfg, isKO){
+  if(!pred || !real || emptyVal(pred.h) || emptyVal(pred.a) || emptyVal(real.h) || emptyVal(real.a)) return null;
+  var ph=+pred.h, pa=+pred.a, rh=+real.h, ra=+real.a;
+  if(ph===rh && pa===ra){
+    if(isKO && rh===ra && pred.adv && real.adv && pred.adv!==real.adv) return cfg.outcome;
+    return cfg.exact;
+  }
+  if(isKO){
+    var pAdv = ph>pa ? "H" : pa>ph ? "A" : (pred.adv ? "P:"+pred.adv : null);
+    var rAdv = rh>ra ? "H" : ra>rh ? "A" : (real.adv ? "P:"+real.adv : null);
+    if(pAdv && rAdv && pAdv===rAdv) return cfg.outcome;
+    return 0;
+  }
+  var sg = function(x){ return x>0?1:x<0?-1:0; };
+  if(sg(ph-pa)===sg(rh-ra)) return cfg.outcome;
+  return 0;
+}
+function playerPoints(p){
+  var cfg=S.config, total=0, exact=0, outcome=0;
+  var preds = p.preds || {};
+  MATCHES.forEach(function(m){
+    var pts = scoreMatch(preds[m.id], S.results[m.id], cfg, false);
+    if(pts!==null){ total+=pts; if(pts===cfg.exact)exact++; else if(pts===cfg.outcome)outcome++; }
+  });
+  KO_MATCHES.forEach(function(m){
+    var pts = scoreMatch(preds[m.id], S.results[m.id], cfg, true);
+    if(pts!==null){ total+=pts; if(pts===cfg.exact)exact++; else if(pts>0)outcome++; }
+  });
+  var champ=0;
+  if(S.realChampion && p.champion===S.realChampion){ champ=cfg.champBonus; total+=champ; }
+  return {total:total, exact:exact, outcome:outcome, champ:champ};
+}
+
+// ============ HELPERS ============
+function $(q){ return document.querySelector(q); }
+var TZ = "America/Santiago";
+function flag(t){ return FLAGS[t]||"🏳️"; }
+function teamHTML(t, right){
+  if(right) return '<div class="team right"><span>'+t+'</span><span class="flag">'+flag(t)+'</span></div>';
+  return '<div class="team"><span class="flag">'+flag(t)+'</span><span>'+t+'</span></div>';
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function fmtCL(utc, opts){ try{ return new Intl.DateTimeFormat('es-CL', opts).format(new Date(utc)); }catch(e){ return ""; } }
+function clTime(utc){ return utc ? fmtCL(utc, {timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}) : null; }
+function clDate(utc){ return utc ? fmtCL(utc, {timeZone:TZ,weekday:'short',day:'numeric',month:'short'}) : null; }
+function clDayKey(d){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d); }catch(e){ return ""; } }
+function whenLabel(m, isKO){
+  var utc = kickoff(m.id);
+  if(utc) return clDate(utc)+" · "+clTime(utc)+" h (Chile)";
+  return isKO ? (m.roundName+" · "+m.dates) : ("Jornada "+m.md+" · "+m.date);
+}
+function koLabel(m){
+  var t = S.koTeams[m.id];
+  return { home:(t&&t.home)||"Por definir", away:(t&&t.away)||"Por definir", defined:!!(t&&t.home&&t.away) };
+}
+function matchStatus(mid){ return S.live[mid] ? S.live[mid].state : null; }
+function valOr(x){ return (x===undefined||x===null) ? "" : x; }
+
+// ============ LOGIN (UNA SOLA PANTALLA) ============
+function refreshWho(){
+  var sel = $("#who"); if(!sel) return;
+  var html = '<option value="">— Elige tu nombre —</option>';
+  for(var i=0;i<S.players.length;i++){
+    var p = S.players[i];
+    html += '<option value="'+esc(p.id)+'">⚽ '+esc(p.name)+'</option>';
+  }
+  html += '<option value="__new">➕ Soy nuevo: inscribirme</option>';
+  html += '<option value="__admin">🔐 Administrador</option>';
+  sel.innerHTML = html;
+}
+function msg(t){ var el=$("#lgMsg"); if(el) el.textContent = t; }
+function whoChanged(){
+  var who = $("#who").value;
+  $("#fldName").className = "fld" + (who==="__new" ? "" : " hidden");
+  $("#passLabel").textContent = who==="__new" ? "Crea una contraseña" : who==="__admin" ? "Contraseña de administrador" : "Contraseña";
+  msg("");
+  try{ (who==="__new" ? $("#lgName") : $("#lgPass")).focus(); }catch(e){}
+}
+function doEnter(){
+  try{
+    msg("");
+    var who = $("#who").value;
+    var pass = $("#lgPass").value.replace(/^\s+|\s+$/g,"");
+    if(!who){ msg("Elige tu nombre en la lista."); return; }
+    if(!pass){ msg("Escribe la contraseña."); return; }
+    if(who==="__admin"){
+      if(pass.toUpperCase()==="MUNDIAL2026"){ S.adminPass = DEFAULT_ADMIN; save(); }
+      else if(S.adminPass !== hash(pass)){ msg("⛔ Contraseña de admin incorrecta. La clave es MUNDIAL2026 (sirve en minúsculas)."); return; }
+      session = {type:"admin", name:"Admin"}; saveSession(); enterApp(); return;
+    }
+    if(who==="__new"){
+      var name = $("#lgName").value.replace(/^\s+|\s+$/g,"");
+      if(!name){ msg("Escribe tu nombre."); return; }
+      for(var i=0;i<S.players.length;i++){
+        if(S.players[i].name.toLowerCase()===name.toLowerCase()){ msg("Ese nombre ya está inscrito: elígelo en la lista y entra con su contraseña."); return; }
+      }
+      var np = {id:"p"+Date.now(), name:name, pass:hash(pass), preds:{}, champion:""};
+      S.players.push(np); save();
+      session = {type:"player", id:np.id, name:name}; saveSession();
+      try{ pushPlayer(np); }catch(e2){}
+      enterApp(); return;
+    }
+    var p = getPlayer(who);
+    if(!p){ msg("Participante no encontrado. Inscríbete como nuevo."); return; }
+    if(!p.pass){ p.pass = hash(pass); save(); session = {type:"player", id:p.id, name:p.name}; saveSession(); try{ pushPlayer(p); }catch(e2){} enterApp(); return; } // primer ingreso define la clave
+    if(p.pass !== hash(pass)){ msg("⛔ Contraseña incorrecta."); return; }
+    session = {type:"player", id:p.id, name:p.name}; saveSession(); enterApp();
+  }catch(err){ msg("⚠️ Error: "+((err&&err.message)||err)); }
+}
+function logout(){
+  session = null; saveSession();
+  $("#app").className = "hidden";
+  $("#app").style.display = "none";
+  $("#login").className = "";
+  $("#login").style.display = "flex";
+  refreshWho(); msg(""); $("#lgPass").value="";
+}
+function enterApp(){
+  $("#login").className = "hidden";
+  $("#login").style.display = "none";
+  $("#app").className = "";
+  $("#app").style.display = "";
+  if(session.type==="player") currentPlayer = session.id;
+  try{ buildNav(); renderAll(); }
+  catch(err){ var el=$("#syncInfo"); if(el) el.textContent = "⚠️ Error al cargar: "+((err&&err.message)||err); }
+}
+
+// ============ NAVEGACIÓN ============
+var currentPlayer = null;
+var ALL_TABS = ["hoy","tabla","pron","res","datos","reglas"];
+function buildNav(){
+  var tabs = isAdmin()
+    ? [["hoy","📅 Hoy"],["tabla","🏆 Posiciones"],["pron","✏️ Pronósticos"],["res","⚽ Resultados"],["datos","⚙️ Admin"],["reglas","📖 Reglas"]]
+    : [["hoy","📅 Hoy"],["tabla","🏆 Posiciones"],["pron","✏️ Mis Pronósticos"],["reglas","📖 Reglas"]];
+  var html = "";
+  for(var i=0;i<tabs.length;i++) html += '<button data-tab="'+tabs[i][0]+'" class="'+(i===0?'active':'')+'">'+tabs[i][1]+'</button>';
+  html += '<button class="logout" id="btnLogout">🚪 '+esc((session&&session.name)||"")+' · Salir</button>';
+  var nav = $("#mainNav");
+  nav.innerHTML = html;
+  var btns = nav.querySelectorAll("button[data-tab]");
+  for(var j=0;j<btns.length;j++){
+    (function(b){
+      b.onclick = function(){
+        for(var k=0;k<btns.length;k++) btns[k].className = "";
+        b.className = "active";
+        showTab(b.getAttribute("data-tab"));
+      };
+    })(btns[j]);
+  }
+  var lo = document.getElementById("btnLogout");
+  if(lo) lo.onclick = logout;
+  showTab(tabs[0][0]);
+}
+function showTab(t){
+  for(var i=0;i<ALL_TABS.length;i++){
+    var el = $("#tab-"+ALL_TABS[i]);
+    if(el) el.className = (ALL_TABS[i]===t) ? "" : "hidden";
+  }
+}
+
+// ============ FILA DE PARTIDO ============
+function matchRow(m, val, mode, isKO){
+  var lbl = isKO ? koLabel(m) : m;
+  var v = val||{};
+  var locked = (mode==="pred") && !isAdmin() && isLocked(m.id);
+  var dis = locked ? "disabled" : "";
+  var tie = !emptyVal(v.h) && !emptyVal(v.a) && (+v.h===+v.a);
+  var advHidden = !(isKO && tie);
+  return '<div class="match" data-mid="'+m.id+'" data-mode="'+mode+'" data-ko="'+(isKO?1:0)+'">'
+    +'<div class="mdate">'+whenLabel(m,isKO)+' <span class="badge-slot">'+badgeHTML(m,v,mode,isKO)+'</span></div>'
+    +teamHTML(lbl.home,true)
+    +'<div class="score-box">'
+    +'<input type="number" min="0" max="20" value="'+valOr(v.h)+'" data-f="h" '+dis+'>'
+    +'<span>-</span>'
+    +'<input type="number" min="0" max="20" value="'+valOr(v.a)+'" data-f="a" '+dis+'>'
+    +'</div>'
+    +teamHTML(lbl.away,false)
+    +'<div class="adv-sel'+(advHidden?' hidden':'')+'">Avanza: '
+    +'<select data-f="adv" '+dis+'>'
+    +'<option value="">— elige —</option>'
+    +'<option '+(v.adv===lbl.home?"selected":"")+'>'+esc(lbl.home)+'</option>'
+    +'<option '+(v.adv===lbl.away?"selected":"")+'>'+esc(lbl.away)+'</option>'
+    +'</select></div></div>';
+}
+function badgeHTML(m, v, mode, isKO){
+  var st = matchStatus(m.id);
+  var out = "";
+  if(st==="in") out += '<span class="badge blive">EN JUEGO</span> ';
+  if(mode==="pred"){
+    if(!isAdmin() && isLocked(m.id) && st!=="post" && st!=="in") out += '<span class="badge b0">🔒 cerrado</span> ';
+    var real = S.results[m.id];
+    if(real && !emptyVal(real.h) && v && !emptyVal(v.h)){
+      var pts = scoreMatch(v, real, S.config, isKO);
+      out += (pts===S.config.exact) ? '<span class="badge b3">+'+pts+'</span>'
+           : (pts>0) ? '<span class="badge b1">+'+pts+'</span>'
+           : '<span class="badge b0">0</span>';
+    }
+  } else if(S.locks[m.id]) out += '<span class="badge b0">manual</span>';
+  return out;
+}
+function findMatch(mid, isKO){
+  var arr = isKO ? KO_MATCHES : MATCHES;
+  for(var i=0;i<arr.length;i++) if(arr[i].id===mid) return arr[i];
+  return null;
+}
+function onMatchInput(e){
+  var inp = e.target;
+  if(!inp || !inp.getAttribute || !inp.getAttribute("data-f")) return;
+  var row = inp.closest ? inp.closest(".match") : null;
+  if(!row){ var n=inp; while(n && (!n.className || String(n.className).indexOf("match")<0)) n=n.parentNode; row=n; }
+  if(!row) return;
+  var mid = row.getAttribute("data-mid"), mode = row.getAttribute("data-mode"), isKO = row.getAttribute("data-ko")==="1", f = inp.getAttribute("data-f");
+  var obj, player=null;
+  if(mode==="pred"){
+    player = isAdmin() ? getPlayer(currentPlayer) : myPlayer();
+    if(!player) return;
+    if(!isAdmin() && isLocked(mid)){
+      var prev = (player.preds && player.preds[mid]) ? player.preds[mid][f] : "";
+      inp.value = (prev===undefined||prev===null) ? "" : prev;
+      alert(LOCK_MSG);
+      return;
+    }
+    if(!isAdmin() && isKO && !player.champion){
+      inp.value = "";
+      alert(CHAMP_MSG);
+      return;
+    }
+    if(!player.preds) player.preds = {};
+    if(!player.preds[mid]) player.preds[mid] = {h:"",a:"",adv:""};
+    obj = player.preds[mid];
+  } else {
+    if(!isAdmin()) return;
+    if(!S.results[mid]) S.results[mid] = {h:"",a:"",adv:""};
+    obj = S.results[mid];
+    S.locks[mid] = true;
+  }
+  obj[f] = inp.value;
+  if(f!=="adv" && String(obj.h)!==String(obj.a)) obj.adv = "";
+  save();
+  var slot = row.querySelector(".badge-slot");
+  if(slot) slot.innerHTML = badgeHTML(findMatch(mid,isKO), obj, mode, isKO);
+  var adv = row.querySelector(".adv-sel");
+  var tie = !emptyVal(obj.h) && !emptyVal(obj.a) && (+obj.h===+obj.a);
+  if(adv){
+    adv.className = "adv-sel" + ((isKO && tie) ? "" : " hidden");
+    if(!tie){ var s=adv.querySelector("select"); if(s) s.value=""; }
+  }
+  renderTabla(); renderHoy();
+}
+
+// ============ TAB: HOY ============
+function renderHoy(){
+  if(!session) return;
+  var todayKey = clDayKey(new Date());
+  var all = [];
+  MATCHES.forEach(function(m){ var u=kickoff(m.id); if(u && clDayKey(new Date(u))===todayKey) all.push({m:m,u:u,isKO:false}); });
+  KO_MATCHES.forEach(function(m){ var u=kickoff(m.id); if(u && clDayKey(new Date(u))===todayKey) all.push({m:m,u:u,isKO:true}); });
+  all.sort(function(a,b){ return Date.parse(a.u)-Date.parse(b.u); });
+  var hoy = fmtCL(new Date(), {timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
+  var p = myPlayer();
+  var html = "";
+  if(p && !p.champion){
+    html += '<div class="warn">🏆 ¡ATENCIÓN '+esc(p.name.toUpperCase())+'! Aún no ingresas tu CAMPEÓN del Mundial. Es <b>obligatorio</b> para pronosticar los dieciseisavos. Ve a ✏️ Mis Pronósticos.</div>';
+  }
+  html += '<div class="card"><h2>📅 Partidos de hoy — '+hoy+'</h2>';
+  if(!all.length){
+    html += '<p class="pill">No hay partidos programados hoy'+(S.lastSync?'':' (presiona Actualizar para cargar los horarios)')+'.</p>';
+  } else {
+    all.forEach(function(it){
+      var m=it.m, lbl = it.isKO ? koLabel(m) : m;
+      var r = S.results[m.id], st = matchStatus(m.id);
+      var liveScore = (S.live[m.id] && S.live[m.id].score) ? S.live[m.id].score : null;
+      var score = (r && !emptyVal(r.h)) ? (r.h+" - "+r.a) : (st==="in" && liveScore) ? liveScore : "vs";
+      var stTxt = st==="post" ? "✅ Finalizado" : st==="in" ? '<span class="badge blive">EN JUEGO</span>' : "Por jugar";
+      var myPred = (p && p.preds) ? p.preds[m.id] : null;
+      var predTxt = (p && myPred && !emptyVal(myPred.h)) ? (" · Tu pronóstico: "+myPred.h+"-"+myPred.a) : (p ? " · Sin pronóstico" : "");
+      html += '<div class="today-match">'
+        +'<div class="t-hora">'+clTime(it.u)+'</div>'
+        +teamHTML(lbl.home,true)
+        +'<div class="t-score">'+score+'</div>'
+        +teamHTML(lbl.away,false)
+        +'<div class="t-status">'+(it.isKO?m.roundName:("Grupo "+m.grp))+' · '+stTxt+predTxt+'</div>'
+        +'</div>';
+    });
+  }
+  html += '</div><div class="card"><div class="row">'
+    +'<button class="btn" onclick="syncESPN(true)">🔄 Actualizar resultados ahora</button>'
+    +(isAdmin()?('<label class="pill" style="cursor:pointer"><input type="checkbox" '+(S.autoSync?"checked":"")+' onchange="S.autoSync=this.checked; save();"> Actualización automática</label>'):'')
+    +'</div><p class="pill" style="margin-top:8px">⚽ Resultados automáticos al final de cada partido (ESPN) · 🔒 Pronósticos se cierran 1 h antes · Hora chilena.</p></div>';
+  $("#tab-hoy").innerHTML = html;
+}
+
+// ============ TAB: POSICIONES ============
+function renderTabla(){
+  if(!session) return;
+  var rows = S.players.map(function(p){ return {p:p, s:playerPoints(p)}; });
+  rows.sort(function(a,b){ return (b.s.total-a.s.total) || (b.s.exact-a.s.exact); });
+  var html = '<div class="card"><h2>🏆 Tabla de posiciones</h2>';
+  if(!rows.length){
+    html += '<p class="pill">Aún no hay participantes inscritos.</p></div>';
+  } else {
+    html += '<table><tr><th></th><th>Participante</th><th>Exactos ('+S.config.exact+')</th><th>Aciertos ('+S.config.outcome+')</th><th>Bono</th><th style="text-align:right">Pts</th></tr>';
+    rows.forEach(function(r,i){
+      var medal = i===0?"🥇":i===1?"🥈":i===2?"🥉":(i+1);
+      var meRow = (session.type==="player" && r.p.id===session.id) ? ' style="background:#eafaf2"' : "";
+      html += '<tr'+meRow+'><td class="rank">'+medal+'</td><td>'+esc(r.p.name)+' '+(r.p.champion?('<span class="pill">· '+flag(r.p.champion)+'</span>'):'')+'</td>'
+        +'<td><span class="badge b3">'+r.s.exact+'</span></td><td><span class="badge b1">'+r.s.outcome+'</span></td>'
+        +'<td>'+(r.s.champ?('<span class="badge b3">+'+r.s.champ+'</span>'):'—')+'</td><td class="pts">'+r.s.total+'</td></tr>';
+    });
+    html += '</table></div>';
+  }
+  var played = 0;
+  Object.keys(S.results).forEach(function(k){ if(S.results[k] && !emptyVal(S.results[k].h)) played++; });
+  html += '<div class="card"><h2>📊 Camino al título</h2><p class="pill">Resultados ingresados: <b style="color:var(--field)">'+played+'</b> de 104 partidos rumbo a la final del MetLife Stadium (19 jul).</p>'
+    +(S.realChampion?('<p style="margin-top:8px">🏆 Campeón del mundo: <b>'+flag(S.realChampion)+' '+esc(S.realChampion)+'</b></p>'):'')+'</div>';
+  $("#tab-tabla").innerHTML = html;
+}
+
+// ============ TAB: PRONÓSTICOS ============
+function openKeysOf(el){
+  var out = [], ds = el.querySelectorAll("details[open]");
+  for(var i=0;i<ds.length;i++) out.push(ds[i].getAttribute("data-k"));
+  return out;
+}
+function renderPron(){
+  if(!session) return;
+  var el = $("#tab-pron");
+  var openKeys = openKeysOf(el);
+  var html = "", p;
+  if(isAdmin()){
+    var opts = "";
+    for(var i=0;i<S.players.length;i++){
+      var x=S.players[i];
+      opts += '<option value="'+esc(x.id)+'" '+(currentPlayer===x.id?"selected":"")+'>'+esc(x.name)+'</option>';
+    }
+    html += '<div class="card"><h2>✏️ Pronósticos (modo admin)</h2><div class="row">'
+      +'<select id="selPlayer"><option value="">— Elige participante —</option>'+opts+'</select>'
+      +'<span class="pill">El admin puede corregir pronósticos sin restricción de horario.</span></div></div>';
+    p = getPlayer(currentPlayer);
+    if(!p){ el.innerHTML = html + '<p class="pill" style="padding:0 6px">Selecciona un participante.</p>'; return; }
+  } else {
+    p = myPlayer();
+    if(!p){ el.innerHTML = '<p class="pill">Sesión inválida.</p>'; return; }
+    html += '<div class="card"><h2>✏️ Pronósticos de '+esc(p.name)+' ⚽</h2>'
+      +'<p class="pill">🔒 Cada pronóstico se cierra 1 hora antes del partido. ¡No llegues tarde al estadio!</p></div>';
+    if(!p.champion) html += '<div class="warn">'+CHAMP_MSG+'</div>';
+  }
+  var chLock = !isAdmin() && champLocked();
+  var champOpts = "";
+  ALL_TEAMS.forEach(function(t){ champOpts += '<option '+(p.champion===t?"selected":"")+'>'+t+'</option>'; });
+  html += '<div class="card"><h2>🏆 Tu campeón del Mundial (+'+S.config.champBonus+' pts)</h2><div class="row">'
+    +'<select id="champSel" '+(chLock?"disabled":"")+' onchange="setChampion(this.value)"><option value="">— Sin elegir —</option>'+champOpts+'</select>'
+    +(p.champion?('<span style="font-size:1.5rem">'+flag(p.champion)+'</span>'):'')
+    +'</div><p class="pill" style="margin-top:8px">'+(chLock?"🔒 Elección cerrada (comenzaron los dieciseisavos).":"Obligatorio antes de los dieciseisavos · se cierra 1 h antes del primer cruce.")+'</p></div>';
+
+  html += '<h2 style="margin:10px 4px; color:var(--field); font-size:1rem">🌎 Fase de grupos · 11 al 27 de junio</h2>';
+  Object.keys(GROUPS).forEach(function(g){
+    var flags = GROUPS[g].map(flag).join(" ");
+    html += '<details data-k="g'+g+'" '+(openKeys.indexOf("g"+g)>=0?"open":"")+'><summary>Grupo '+g+' <span class="pill">'+flags+'</span></summary><div class="inner">';
+    MATCHES.forEach(function(m){ if(m.grp===g) html += matchRow(m, (p.preds||{})[m.id], "pred", false); });
+    html += '</div></details>';
+  });
+  html += '<h2 style="margin:16px 4px; color:var(--field); font-size:1rem">🔥 Fase eliminatoria · 28 de junio al 19 de julio</h2>'
+    +'<div class="notice">Los cruces aparecen automáticamente al cerrarse cada ronda. En caso de empate, elige quién avanza. 🏆 Campeón obligatorio antes de los dieciseisavos.</div>';
+  KO_ROUNDS.forEach(function(r){
+    var ms = KO_MATCHES.filter(function(m){ return m.round===r.key; });
+    var defined = ms.filter(function(m){ return koLabel(m).defined; });
+    var k = "r"+r.key;
+    var open = openKeys.indexOf(k)>=0 || (!openKeys.length && defined.length);
+    html += '<details data-k="'+k+'" '+(open?"open":"")+'><summary>'+r.name+' <span class="pill">'+r.dates+' · '+defined.length+'/'+ms.length+' cruces definidos</span></summary><div class="inner">';
+    if(!defined.length) html += '<p class="pill" style="padding:8px 0">Cruces aún no definidos.</p>';
+    defined.forEach(function(m){ html += matchRow(m, (p.preds||{})[m.id], "pred", true); });
+    html += '</div></details>';
+  });
+  el.innerHTML = html;
+}
+function setChampion(v){
+  var p = isAdmin() ? getPlayer(currentPlayer) : myPlayer();
+  if(!p) return;
+  if(!isAdmin() && champLocked()){
+    alert("🔒 La elección de campeón está cerrada: comenzaron los dieciseisavos.");
+    var sel = $("#champSel"); if(sel) sel.value = p.champion||"";
+    return;
+  }
+  p.champion = v; save(); renderTabla(); renderPron(); renderHoy();
+}
+
+// ============ TAB: RESULTADOS (ADMIN) ============
+function renderRes(){
+  var el = $("#tab-res");
+  if(!isAdmin()){ el.innerHTML=""; return; }
+  var openKeys = openKeysOf(el);
+  var html = '<div class="notice">🔐 Zona admin. Los resultados llegan solos desde ESPN al finalizar cada partido; aquí puedes corregirlos (una corrección manual queda protegida). También puedes definir cruces a mano.</div>'
+    +'<div class="row" style="margin-bottom:12px"><button class="btn" onclick="syncESPN(true)">🔄 Sincronizar con ESPN</button></div>'
+    +'<h2 style="margin:10px 4px; color:var(--field); font-size:1rem">Fase de grupos</h2>';
+  Object.keys(GROUPS).forEach(function(g){
+    var flags = GROUPS[g].map(flag).join(" ");
+    html += '<details data-k="g'+g+'" '+(openKeys.indexOf("g"+g)>=0?"open":"")+'><summary>Grupo '+g+' <span class="pill">'+flags+'</span></summary><div class="inner">';
+    MATCHES.forEach(function(m){ if(m.grp===g) html += matchRow(m, S.results[m.id], "res", false); });
+    html += '</div></details>';
+  });
+  html += '<h2 style="margin:16px 4px; color:var(--field); font-size:1rem">Eliminatorias: cruces y resultados</h2>';
+  KO_ROUNDS.forEach(function(r){
+    var k = "r"+r.key;
+    html += '<details data-k="'+k+'" '+(openKeys.indexOf(k)>=0?"open":"")+'><summary>'+r.name+' <span class="pill">'+r.dates+'</span></summary><div class="inner">';
+    KO_MATCHES.forEach(function(m){
+      if(m.round!==r.key) return;
+      var t = S.koTeams[m.id]||{};
+      html += '<div style="border-bottom:1px solid var(--border); padding:10px 0">'
+        +'<div class="pill" style="margin-bottom:6px">'+r.name+' '+(r.n>1?m.num:'')+'</div>'
+        +'<div class="row" style="margin-bottom:6px">'+teamSelect(m.id,"home",t.home)+' <span>vs</span> '+teamSelect(m.id,"away",t.away)+'</div>'
+        +(koLabel(m).defined ? matchRow(m, S.results[m.id], "res", true) : '<span class="pill">Define ambos equipos para habilitar el resultado.</span>')
+        +'</div>';
+    });
+    html += '</div></details>';
+  });
+  var champOpts = "";
+  ALL_TEAMS.forEach(function(t){ champOpts += '<option '+(S.realChampion===t?"selected":"")+'>'+t+'</option>'; });
+  html += '<div class="card" style="margin-top:14px"><h2>🏆 Campeón del mundo (oficial)</h2>'
+    +'<select onchange="S.realChampion=this.value; save(); renderTabla();"><option value="">— Aún no definido —</option>'+champOpts+'</select></div>';
+  el.innerHTML = html;
+}
+function teamSelect(mid, side, val){
+  var opts = "";
+  ALL_TEAMS.forEach(function(t){ opts += '<option '+(val===t?"selected":"")+'>'+t+'</option>'; });
+  return '<select onchange="setKoTeam(\''+mid+'\',\''+side+'\',this.value)"><option value="">— equipo —</option>'+opts+'</select>';
+}
+function setKoTeam(mid, side, value){
+  if(!isAdmin()) return;
+  if(!S.koTeams[mid]) S.koTeams[mid] = {};
+  S.koTeams[mid][side] = value;
+  save(); renderRes(); renderPron();
+}
+
+// ============ SINCRONIZACIÓN ESPN ============
+var ESPN_URL = "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?dates=20260611-20260720&limit=300";
+function syncESPN(manual){
+  if(typeof fetch==="undefined"){ setSyncInfo("⚠️ Este navegador no soporta la actualización automática; el admin puede ingresar resultados a mano."); return; }
+  setSyncInfo("Sincronizando…");
+  fetch(ESPN_URL).then(function(res){ return res.json(); }).then(function(data){
+    var events = data.events||[];
+    var koEvents = [];
+    events.forEach(function(ev){
+      var comp = ev.competitions && ev.competitions[0]; if(!comp) return;
+      var cs = comp.competitors||[];
+      var homeC=null, awayC=null;
+      cs.forEach(function(c){ if(c.homeAway==="home") homeC=c; else if(c.homeAway==="away") awayC=c; });
+      if(!homeC||!awayC||!homeC.team||!awayC.team) return;
+      var home = ESPN_MAP[homeC.team.displayName] || homeC.team.displayName;
+      var away = ESPN_MAP[awayC.team.displayName] || awayC.team.displayName;
+      var st = (comp.status && comp.status.type && comp.status.type.state) || "pre";
+      var info = {utc:ev.date, home:home, away:away, st:st, hs:homeC.score, as:awayC.score,
+        winner: homeC.winner ? home : (awayC.winner ? away : null)};
+      var gm = MATCH_BY_PAIR[[home,away].sort().join("|")];
+      var ts = Date.parse(ev.date);
+      var isGroupWindow = ts < KO_ROUNDS[0].from;
+      if(gm && isGroupWindow) applyEvent(gm.id, info, gm.home===home);
+      else if(!isGroupWindow) koEvents.push(info);
+    });
+    koEvents.sort(function(a,b){ return Date.parse(a.utc)-Date.parse(b.utc); });
+    koEvents.forEach(function(info){
+      var ts = Date.parse(info.utc), round=null;
+      KO_ROUNDS.forEach(function(r){ if(ts>=r.from && ts<r.to) round=r; });
+      if(!round) return;
+      var slots = KO_MATCHES.filter(function(m){ return m.round===round.key; });
+      var slot=null;
+      slots.forEach(function(m){
+        var t=S.koTeams[m.id];
+        if(t && ((t.home===info.home&&t.away===info.away)||(t.home===info.away&&t.away===info.home))) slot=m;
+      });
+      if(!slot) slots.forEach(function(m){ if(slot) return; var t=S.koTeams[m.id]; if(!t || (!t.home && !t.away)) slot=m; });
+      if(!slot) return;
+      var t = S.koTeams[slot.id]||{};
+      if(!(t.home===info.away && t.away===info.home)) S.koTeams[slot.id] = {home:info.home, away:info.away};
+      applyEvent(slot.id, info, S.koTeams[slot.id].home===info.home);
+    });
+    var fin = S.results["FIN1"];
+    if(fin && !emptyVal(fin.h)){
+      var tf = S.koTeams["FIN1"];
+      if(tf){
+        var w = (+fin.h>+fin.a) ? tf.home : (+fin.a>+fin.h) ? tf.away : fin.adv;
+        if(w && !S.realChampion) S.realChampion = w;
+      }
+    }
+    S.lastSync = Date.now(); save();
+    if(session){ renderHoy(); renderTabla(); renderPron(); renderRes(); }
+    setSyncInfo("Última actualización: " + fmtCL(new Date(), {timeZone:TZ,hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}));
+  }).catch(function(e){
+    setSyncInfo("⚠️ No se pudo sincronizar (sin conexión). El admin puede ingresar resultados manualmente.");
+    if(manual) alert("No se pudo conectar con ESPN. Revisa tu conexión a internet.");
+  });
+}
+function applyEvent(mid, info, espnHomeIsOurHome){
+  S.kickoffs[mid] = info.utc;
+  var hs = valOr(info.hs), as = valOr(info.as);
+  S.live[mid] = {state: info.st, score: espnHomeIsOurHome ? (hs+" - "+as) : (as+" - "+hs)};
+  if(info.st==="post" && !S.locks[mid]){
+    var h = espnHomeIsOurHome ? info.hs : info.as;
+    var a = espnHomeIsOurHome ? info.as : info.hs;
+    if(h!==undefined && h!==null && a!==undefined && a!==null){
+      var r = {h:String(h), a:String(a), adv:""};
+      if(+h===+a && info.winner) r.adv = info.winner;
+      S.results[mid] = r;
+    }
+  }
+}
+function setSyncInfo(t){ var el=$("#syncInfo"); if(el) el.textContent = t; }
+
+// ============ NUBE (Firebase Realtime Database — polla compartida) ============
+var CLOUD_URL = "https://polla-mundial-2026-6f330-default-rtdb.firebaseio.com"; // base de Felipe — polla compartida
+var lastPushAt = 0, pushTimer = null, pollTimer = null, cloudOK = null;
+function cloudUrl(){
+  var u = "";
+  try{ u = STORE.getItem("polla2026_cloud") || ""; }catch(e){}
+  u = u || CLOUD_URL || "";
+  return u.replace(/\s+/g,"").replace(/\/+$/,"");
+}
+function cloudOn(){ return !!cloudUrl(); }
+function cloudFetch(path, method, body){
+  return fetch(cloudUrl()+path+".json", {
+    method: method||"GET",
+    headers: {"Content-Type":"application/json"},
+    body: (body===undefined) ? undefined : JSON.stringify(body)
+  }).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); });
+}
+function setCloudStat(t, ok){
+  cloudOK = ok;
+  var el = document.getElementById("cloudStat"); if(el) el.textContent = t;
+}
+function pushPlayer(p){
+  if(!cloudOn()||!p) return;
+  p.u = Date.now(); lastPushAt = Date.now(); rawSave();
+  cloudFetch("/players/"+p.id, "PUT", p).catch(function(){});
+}
+function pushShared(){
+  if(!cloudOn()) return;
+  S.sharedU = Date.now(); lastPushAt = Date.now(); rawSave();
+  var sh = {results:S.results, koTeams:S.koTeams, kickoffs:S.kickoffs, live:S.live, locks:S.locks,
+            realChampion:S.realChampion, config:S.config, adminPass:S.adminPass, u:S.sharedU};
+  cloudFetch("/shared", "PUT", sh).catch(function(){});
+}
+function schedulePush(){
+  if(!cloudOn()||!session) return;
+  if(pushTimer) clearTimeout(pushTimer);
+  pushTimer = setTimeout(function(){
+    pushTimer = null;
+    if(session && session.type==="player") pushPlayer(myPlayer());
+    if(isAdmin()){ pushShared(); if(currentPlayer) pushPlayer(getPlayer(currentPlayer)); }
+  }, 1200);
+}
+function applyShared(sh){
+  if(!sh) return false;
+  if((sh.u||0) <= (S.sharedU||0)) return false;
+  S.results = sh.results||{}; S.koTeams = sh.koTeams||{}; S.kickoffs = sh.kickoffs||{};
+  S.live = sh.live||{}; S.locks = sh.locks||{};
+  S.realChampion = sh.realChampion||"";
+  if(sh.config) S.config = sh.config;
+  if(sh.adminPass) S.adminPass = sh.adminPass;
+  S.sharedU = sh.u || Date.now();
+  return true;
+}
+function pullCloud(){
+  if(!cloudOn()) return;
+  cloudFetch("/", "GET").then(function(data){
+    setCloudStat("☁️ Conectado: polla compartida en línea", true);
+    var changed = false;
+    data = data||{};
+    if(applyShared(data.shared)) changed = true;
+    var cp = data.players||{};
+    Object.keys(cp).forEach(function(id){
+      var rem = cp[id]; if(!rem||!rem.id) return;
+      var loc = getPlayer(id);
+      if(!loc){ S.players.push(rem); changed = true; }
+      else if((rem.u||0) > (loc.u||0)){
+        loc.name=rem.name; loc.pass=rem.pass; loc.preds=rem.preds||{}; loc.champion=rem.champion||""; loc.u=rem.u;
+        changed = true;
+      }
+    });
+    var before = S.players.length;
+    S.players = S.players.filter(function(p){ return cp[p.id] || !p.u; });
+    if(S.players.length!==before) changed = true;
+    S.players.forEach(function(p){ if(!p.u) pushPlayer(p); });
+    if(!data.shared && (S.players.length || Object.keys(S.results).length)){
+      pushShared();
+      S.players.forEach(function(p){ pushPlayer(p); });
+    }
+    if(changed){ rawSave(); refreshWho(); maybeRender(); }
+  }).catch(function(e){
+    setCloudStat("⚠️ Nube sin conexión ("+((e&&e.message)||e)+"). Trabajando localmente.", false);
+  });
+}
+function maybeRender(){
+  if(!session) return;
+  var ae = document.activeElement;
+  if(ae && (ae.tagName==="INPUT"||ae.tagName==="SELECT")) return; // no interrumpir mientras se escribe
+  renderAll();
+}
+function cloudInit(){
+  if(pollTimer){ clearInterval(pollTimer); pollTimer=null; }
+  if(!cloudOn()){ setCloudStat("Modo local: cada navegador guarda lo suyo (configura la nube en ⚙️ Admin).", null); return; }
+  setCloudStat("☁️ Conectando a la nube…", null);
+  pullCloud();
+  pollTimer = setInterval(function(){ if(Date.now()-lastPushAt > 5000) pullCloud(); }, 20000);
+}
+function setCloudUrlFromInput(){
+  var v = document.getElementById("cloudUrlInp").value.replace(/\s+/g,"").replace(/\/+$/,"");
+  try{ if(v) STORE.setItem("polla2026_cloud", v); else STORE.removeItem("polla2026_cloud"); }catch(e){}
+  cloudInit();
+  alert(v ? "Nube configurada: conectando…" : "Nube desactivada en este navegador.");
+  renderDatos();
+}
+
+// ============ TAB: REGLAS ============
+function renderReglas(){
+  var cfg = S.config;
+  $("#tab-reglas").innerHTML =
+  '<div class="card"><h2>📖 Reglas de la Polla Mundial 2026</h2><table>'
+  +'<tr><td>🎯 Marcador exacto</td><td class="pts">'+cfg.exact+' pts</td></tr>'
+  +'<tr><td>✅ Acierta ganador o empate (grupos) / quién avanza (eliminatorias)</td><td class="pts">'+cfg.outcome+' pt</td></tr>'
+  +'<tr><td>❌ No acierta</td><td class="pts">0 pts</td></tr>'
+  +'<tr><td>🏆 Acierta el campeón del mundo</td><td class="pts">+'+cfg.champBonus+' pts</td></tr>'
+  +'</table></div>'
+  +'<div class="card"><h2>🔒 Cierres</h2><p style="font-size:.9rem; line-height:1.7">'
+  +'⏱️ Cada pronóstico se puede ingresar o modificar <b>hasta 1 hora antes</b> del partido (hora chilena). Después queda sellado.<br>'
+  +'🏆 El <b>campeón es obligatorio</b>: debes ingresarlo antes de pronosticar los dieciseisavos.<br>'
+  +'🔑 Cada participante entra con su contraseña y solo edita <b>sus propios</b> pronósticos.<br>'
+  +'⚽ Los resultados oficiales se cargan automáticamente al término de cada partido (ESPN); el admin puede corregirlos.</p></div>'
+  +'<div class="card"><h2>🌎 El torneo</h2><p style="font-size:.9rem; line-height:1.7">Primera Copa del Mundo con 48 selecciones y 3 anfitriones: 🇨🇦 Canadá, 🇲🇽 México y 🇺🇸 Estados Unidos. 104 partidos, 16 ciudades sede, del 11 de junio (Estadio Azteca) al 19 de julio de 2026 (final en el MetLife Stadium, Nueva Jersey). Desempate de la polla: más marcadores exactos.</p></div>';
+}
+
+// ============ TAB: ADMIN ============
+function renderDatos(){
+  var el = $("#tab-datos");
+  if(!isAdmin()){ el.innerHTML=""; return; }
+  var cfg = S.config;
+  var list = "";
+  if(S.players.length){
+    S.players.forEach(function(p){
+      list += '<div class="row" style="padding:6px 0; border-bottom:1px solid var(--border)">'
+        +'<span style="flex:1">'+esc(p.name)+' '+(p.champion?flag(p.champion):'')+' '+(p.pass?'':'<span class="pill">(sin clave: se define en su primer ingreso)</span>')+'</span>'
+        +'<button class="btn sec" style="padding:4px 10px; font-size:.75rem" onclick="resetPass(\''+p.id+'\')">🔑 Resetear clave</button>'
+        +'<button class="btn danger" style="padding:4px 10px; font-size:.75rem" onclick="delPlayer(\''+p.id+'\')">Eliminar</button></div>';
+    });
+  } else list = '<p class="pill">Sin participantes aún. Se inscriben desde la pantalla de ingreso.</p>';
+  el.innerHTML =
+  '<div class="card"><h2>⚙️ Puntajes</h2><div class="row">'
+  +'Exacto <input type="number" min="0" value="'+cfg.exact+'" onchange="S.config.exact=+this.value; save(); renderTabla(); renderReglas();">'
+  +'Acierto <input type="number" min="0" value="'+cfg.outcome+'" onchange="S.config.outcome=+this.value; save(); renderTabla(); renderReglas();">'
+  +'Bono campeón <input type="number" min="0" value="'+cfg.champBonus+'" onchange="S.config.champBonus=+this.value; save(); renderTabla(); renderReglas();">'
+  +'</div></div>'
+  +'<div class="card"><h2>🔑 Contraseña de administrador</h2><div class="row">'
+  +'<input type="password" id="newAdminPass" placeholder="Nueva contraseña">'
+  +'<button class="btn" onclick="var v=document.getElementById(\'newAdminPass\').value; if(v){S.adminPass=hash(v); save(); alert(\'Contraseña de admin actualizada. MUNDIAL2026 seguirá sirviendo como clave maestra.\');}">Cambiar</button>'
+  +'</div></div>'
+  +'<div class="card"><h2>☁️ Nube: polla compartida</h2>'
+  +'<p class="pill" style="margin-bottom:8px">Pega la URL de tu Firebase Realtime Database para que todos los inscritos compartan pronósticos y tabla desde cualquier lugar. Estado: '+(cloudOK===true?'✅ conectada':cloudOK===false?'⚠️ sin conexión':(cloudOn()?'conectando…':'no configurada'))+'</p>'
+  +'<div class="row"><input type="text" id="cloudUrlInp" style="min-width:300px; flex:1" placeholder="https://mi-polla-default-rtdb.firebaseio.com" value="'+esc(cloudUrl())+'">'
+  +'<button class="btn" onclick="setCloudUrlFromInput()">Guardar y conectar</button></div></div>'
+  +'<div class="card"><h2>💾 Respaldo y traspaso</h2>'
+  +'<p class="pill" style="margin-bottom:10px">Todo se guarda en este navegador. Exporta para respaldar o consolidar pollas de otros computadores (importar reemplaza los datos actuales).</p>'
+  +'<div class="row">'
+  +'<button class="btn" onclick="exportData()">⬇️ Exportar JSON</button>'
+  +'<label class="btn sec" style="cursor:pointer">⬆️ Importar JSON<input type="file" accept=".json" style="display:none" onchange="importData(this)"></label>'
+  +'<button class="btn danger" onclick="resetAll()">🗑️ Borrar todo</button>'
+  +'</div></div>'
+  +'<div class="card"><h2>👥 Participantes</h2>'+list+'</div>';
+}
+function resetPass(id){
+  var p = getPlayer(id); if(!p) return;
+  if(!confirm("¿Resetear la contraseña de "+p.name+"? La definirá de nuevo en su próximo ingreso.")) return;
+  p.pass = null; save(); pushPlayer(p); renderDatos();
+}
+function delPlayer(id){
+  var p = getPlayer(id); if(!p) return;
+  if(!confirm("¿Eliminar a "+p.name+" y todos sus pronósticos?")) return;
+  S.players = S.players.filter(function(x){ return x.id!==id; });
+  if(currentPlayer===id) currentPlayer=null;
+  if(cloudOn()) cloudFetch("/players/"+id, "DELETE").catch(function(){});
+  save(); renderPron(); renderTabla(); renderDatos();
+}
+function exportData(){
+  var blob = new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "polla_mundial_2026.json";
+  a.click();
+}
+function importData(inp){
+  var f = inp.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(e){
+    try{
+      var d = JSON.parse(e.target.result);
+      if(!d.players || !d.results) throw 0;
+      d.kickoffs=d.kickoffs||{}; d.live=d.live||{}; d.locks=d.locks||{}; d.koTeams=d.koTeams||{};
+      d.config=d.config||{exact:3,outcome:1,champBonus:10}; d.autoSync=(d.autoSync!==false); d.lastSync=d.lastSync||0; d.adminPass=d.adminPass||S.adminPass;
+      S = d; save(); renderAll();
+      alert("Datos importados correctamente.");
+    }catch(err){ alert("Archivo inválido."); }
+  };
+  r.readAsText(f);
+}
+function resetAll(){
+  if(!confirm("¿Borrar TODOS los datos de la polla? Esta acción no se puede deshacer.")) return;
+  try{ STORE.removeItem(SKEY); STORE.removeItem("polla2026_v1"); STORE.removeItem(SESS); }catch(e){}
+  location.reload();
+}
+
+// ============ INICIO ============
+function renderAll(){ if(!session) return; renderHoy(); renderTabla(); renderPron(); renderRes(); renderDatos(); renderReglas(); }
+
+(function init(){
+  // login: eventos
+  var f = document.getElementById("loginForm");
+  if(f) f.addEventListener("submit", function(ev){ if(ev.preventDefault) ev.preventDefault(); doEnter(); return false; });
+  var b = document.getElementById("btnGo");
+  if(b) b.addEventListener("click", function(ev){ if(ev.preventDefault) ev.preventDefault(); doEnter(); });
+  var w = document.getElementById("who");
+  if(w) w.addEventListener("change", whoChanged);
+  refreshWho();
+  cloudInit();
+  // pestañas: delegación de cambios en pronósticos/resultados
+  $("#tab-pron").addEventListener("change", function(e){
+    if(e.target && e.target.id==="selPlayer"){ currentPlayer = e.target.value||null; renderPron(); return; }
+    if(e.target && e.target.id==="champSel") return;
+    onMatchInput(e);
+  });
+  $("#tab-res").addEventListener("change", function(e){ onMatchInput(e); });
+  // sesión previa válida
+  var valid = session && (session.type==="admin" || getPlayer(session.id));
+  if(valid){ enterApp(); }
+  else { session=null; saveSession(); }
+  if(S.lastSync) setSyncInfo("Última actualización: " + fmtCL(new Date(S.lastSync), {timeZone:TZ,hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}));
+  if(S.autoSync){
+    syncESPN(false);
+    setInterval(function(){ if(S.autoSync) syncESPN(false); }, 5*60*1000);
+  }
+})();
+</script>
+</body>
+</html>
