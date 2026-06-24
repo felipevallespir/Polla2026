@@ -125,7 +125,7 @@
       <button class="btn" type="submit" id="btnGo" style="width:100%; font-size:1rem">⚽ ENTRAR</button>
     </form>
     <div class="lmsg" id="lgMsg"></div>
-    <p class="pill" style="margin-top:10px">Polla Mundial FIFA 2026 · versión v9</p>
+    <p class="pill" style="margin-top:10px">Polla Mundial FIFA 2026 · versión v10</p>
     <div class="pill" id="cloudStat" style="margin-top:6px"></div>
   </div>
 </div>
@@ -148,7 +148,7 @@
   <section id="tab-datos" class="hidden"></section>
   <section id="tab-reglas" class="hidden"></section>
 </main>
-<footer>🏆 Polla Mundial FIFA 2026 · Hora chilena (America/Santiago) · Resultados automáticos vía ESPN · v9</footer>
+<footer>🏆 Polla Mundial FIFA 2026 · Hora chilena (America/Santiago) · Resultados automáticos vía ESPN · v10</footer>
 </div>
 
 <script>
@@ -548,6 +548,7 @@ function onMatchInput(e){
     if(!player.preds) player.preds = {};
     if(!player.preds[mid]) player.preds[mid] = {h:"",a:"",adv:""};
     obj = player.preds[mid];
+    if(isAdmin()) dirtyPlayerId = player.id; // el admin si edito los pronosticos de este participante
   } else {
     if(!isAdmin()) return;
     if(!S.results[mid]) S.results[mid] = {h:"",a:"",adv:""};
@@ -703,6 +704,7 @@ function setChampion(v){
     var sel = $("#champSel"); if(sel) sel.value = p.champion||"";
     return;
   }
+  if(isAdmin()) dirtyPlayerId = p.id;
   p.champion = v; save(); renderTabla(); renderPron(); renderHoy();
 }
 
@@ -848,25 +850,51 @@ function setCloudStat(t, ok){
   cloudOK = ok;
   var el = document.getElementById("cloudStat"); if(el) el.textContent = t;
 }
+function playerSig(p){
+  return JSON.stringify({name:p.name||"", pass:p.pass||null, preds:p.preds||{}, champion:p.champion||""});
+}
 function pushPlayer(p){
   if(!cloudOn()||!p) return;
+  var sig = playerSig(p);
+  if(p._sig===sig && p.u){ return; } // sin cambios reales: no re-subir ni mover la marca de tiempo
+  p._sig = sig;
   p.u = Date.now(); lastPushAt = Date.now(); rawSave();
-  cloudFetch("/players/"+p.id, "PUT", p).catch(function(){});
+  var payload = {id:p.id, name:p.name, pass:p.pass, preds:p.preds||{}, champion:p.champion||"", u:p.u};
+  cloudFetch("/players/"+p.id, "PUT", payload).then(function(){
+    setCloudStat("Guardado en la nube OK " + fmtCL(new Date(),{timeZone:TZ,hour:"2-digit",minute:"2-digit"}), true);
+  }).catch(function(e){
+    setCloudStat("No se pudo guardar en la nube (" + ((e&&e.message)||e) + "). Tus datos quedaron en este equipo; reintenta o revisa tu conexion.", false);
+  });
 }
 function pushShared(){
   if(!cloudOn()) return;
   S.sharedU = Date.now(); lastPushAt = Date.now(); rawSave();
   var sh = {results:S.results, koTeams:S.koTeams, kickoffs:S.kickoffs, live:S.live, locks:S.locks,
             realChampion:S.realChampion, config:S.config, adminPass:S.adminPass, graceUntil:S.graceUntil, u:S.sharedU};
-  cloudFetch("/shared", "PUT", sh).catch(function(){});
+  cloudFetch("/shared", "PUT", sh).then(function(){
+    setCloudStat("Resultados guardados en la nube OK", true);
+  }).catch(function(e){
+    setCloudStat("No se pudieron guardar los resultados en la nube (" + ((e&&e.message)||e) + ").", false);
+  });
 }
+function forcePushShared(){
+  if(!isAdmin()) return;
+  if(!cloudOn()){ alert("La nube no esta configurada en este equipo (configurala en la tarjeta de arriba)."); return; }
+  pushShared(); // re-sube resultados/koTeams/kickoffs/config con marca de tiempo nueva; no toca pronosticos
+  alert("Resultados y configuracion re-subidos a la nube.");
+}
+// Marca que participante edito realmente sus pronosticos el admin, para no re-subir copias viejas de otros.
+var dirtyPlayerId = null;
 function schedulePush(){
   if(!cloudOn()||!session) return;
   if(pushTimer) clearTimeout(pushTimer);
   pushTimer = setTimeout(function(){
     pushTimer = null;
     if(session && session.type==="player") pushPlayer(myPlayer());
-    if(isAdmin()){ pushShared(); if(currentPlayer) pushPlayer(getPlayer(currentPlayer)); }
+    if(isAdmin()){
+      pushShared();
+      if(dirtyPlayerId){ pushPlayer(getPlayer(dirtyPlayerId)); dirtyPlayerId = null; }
+    }
   }, 1200);
 }
 function applyShared(sh){
@@ -892,14 +920,23 @@ function pullCloud(){
     Object.keys(cp).forEach(function(id){
       var rem = cp[id]; if(!rem||!rem.id) return;
       var loc = getPlayer(id);
-      if(!loc){ S.players.push(rem); changed = true; }
+      if(!loc){ rem._sig = playerSig(rem); S.players.push(rem); changed = true; }
       else if((rem.u||0) > (loc.u||0)){
-        loc.name=rem.name; loc.pass=rem.pass; loc.preds=rem.preds||{}; loc.champion=rem.champion||""; loc.u=rem.u;
+        loc.name=rem.name; loc.pass=rem.pass; loc.champion=rem.champion||"";
+        // Fusion por partido: el remoto manda, pero conservamos los pronosticos locales
+        // con valor que el remoto todavia no tenga (evita perder lo recien ingresado).
+        var merged = {}, lp = loc.preds||{}, rp = rem.preds||{};
+        Object.keys(lp).forEach(function(k){ if(lp[k] && !emptyVal(lp[k].h)) merged[k] = lp[k]; });
+        Object.keys(rp).forEach(function(k){ merged[k] = rp[k]; });
+        loc.preds = merged; loc.u = rem.u; loc._sig = playerSig(loc);
         changed = true;
       }
     });
     var before = S.players.length;
-    S.players = S.players.filter(function(p){ return cp[p.id] || !p.u; });
+    S.players = S.players.filter(function(p){
+      if(cp[p.id] || !p.u) return true;          // esta en la nube, o nunca se sincronizo
+      return p.preds && Object.keys(p.preds).length>0;  // nunca borrar a quien tiene pronosticos por un fallo de sync
+    });
     if(S.players.length!==before) changed = true;
     S.players.forEach(function(p){ if(!p.u) pushPlayer(p); });
     if(!data.shared && (S.players.length || Object.keys(S.results).length)){
@@ -981,6 +1018,9 @@ function renderDatos(){
   +'<p class="pill" style="margin-bottom:8px">Pega la URL de tu Firebase Realtime Database para que todos los inscritos compartan pronósticos y tabla desde cualquier lugar. Estado: '+(cloudOK===true?'✅ conectada':cloudOK===false?'⚠️ sin conexión':(cloudOn()?'conectando…':'no configurada'))+'</p>'
   +'<div class="row"><input type="text" id="cloudUrlInp" style="min-width:300px; flex:1" placeholder="https://mi-polla-default-rtdb.firebaseio.com" value="'+esc(cloudUrl())+'">'
   +'<button class="btn" onclick="setCloudUrlFromInput()">Guardar y conectar</button></div></div>'
+  +'<div class="card"><h2>⬆️ Re-subir resultados a la nube</h2>'
+  +'<p class="pill" style="margin-bottom:8px">Vuelve a subir todos los resultados oficiales y la configuración guardados en este equipo. No modifica los pronósticos de los participantes.</p>'
+  +'<div class="row"><button class="btn" onclick="forcePushShared()">⬆️ Re-subir resultados ahora</button></div></div>'
   +'<div class="card"><h2>💾 Respaldo y traspaso</h2>'
   +'<p class="pill" style="margin-bottom:10px">Todo se guarda en este navegador. Exporta para respaldar o consolidar pollas de otros computadores (importar reemplaza los datos actuales).</p>'
   +'<div class="row">'
