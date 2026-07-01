@@ -125,7 +125,7 @@
       <button class="btn" type="submit" id="btnGo" style="width:100%; font-size:1rem">⚽ ENTRAR</button>
     </form>
     <div class="lmsg" id="lgMsg"></div>
-    <p class="pill" style="margin-top:10px">Polla Mundial FIFA 2026 · versión v10</p>
+    <p class="pill" style="margin-top:10px">Polla Mundial FIFA 2026 · versión v11</p>
     <div class="pill" id="cloudStat" style="margin-top:6px"></div>
   </div>
 </div>
@@ -148,7 +148,7 @@
   <section id="tab-datos" class="hidden"></section>
   <section id="tab-reglas" class="hidden"></section>
 </main>
-<footer>🏆 Polla Mundial FIFA 2026 · Hora chilena (America/Santiago) · Resultados automáticos vía ESPN · v10</footer>
+<footer>🏆 Polla Mundial FIFA 2026 · Hora chilena (America/Santiago) · Resultados automáticos vía ESPN · v11</footer>
 </div>
 
 <script>
@@ -304,17 +304,17 @@ function isLocked(mid){
 function champDeadline(){
   var first = null;
   KO_MATCHES.forEach(function(m){
-    if(m.round!=="R32") return;
+    if(m.round!=="R16") return; // ahora el campeon se exige antes de OCTAVOS (R16)
     var u = kickoff(m.id); if(!u) return;
     var t = Date.parse(u);
     if(first===null || t<first) first = t;
   });
-  if(first===null) first = Date.parse("2026-06-28T16:00Z");
+  if(first===null) first = Date.parse("2026-07-04T16:00Z");
   return first - HOUR;
 }
 function champLocked(){ return Date.now() >= champDeadline(); }
 var LOCK_MSG = "🔒 Pronóstico cerrado: no se puede ingresar ni modificar desde 1 hora antes del inicio del partido.";
-var CHAMP_MSG = "🏆 OBLIGATORIO: antes de pronosticar los dieciseisavos debes ingresar tu CAMPEÓN del Mundial (se bloquea 1 hora antes del primer cruce).";
+var CHAMP_MSG = "🏆 OBLIGATORIO: antes de pronosticar los OCTAVOS de final debes ingresar tu CAMPEÓN del Mundial (se bloquea 1 hora antes del primer partido de octavos). Los dieciseisavos puedes pronosticarlos sin haber elegido campeón.";
 
 // ============ PUNTAJE ============
 function emptyVal(x){ return x===undefined || x===null || x===""; }
@@ -369,9 +369,12 @@ function whenLabel(m, isKO){
   if(utc) return clDate(utc)+" · "+clTime(utc)+" h (Chile)";
   return isKO ? (m.roundName+" · "+m.dates) : ("Jornada "+m.md+" · "+m.date);
 }
+function isRealTeam(n){ return !!(n && FLAGS[n]); }
 function koLabel(m){
   var t = S.koTeams[m.id];
-  return { home:(t&&t.home)||"Por definir", away:(t&&t.away)||"Por definir", defined:!!(t&&t.home&&t.away) };
+  var h = (t && isRealTeam(t.home)) ? t.home : "Por definir";
+  var a = (t && isRealTeam(t.away)) ? t.away : "Por definir";
+  return { home:h, away:a, defined:(h!=="Por definir" && a!=="Por definir") };
 }
 function matchStatus(mid){ return S.live[mid] ? S.live[mid].state : null; }
 function valOr(x){ return (x===undefined||x===null) ? "" : x; }
@@ -541,9 +544,12 @@ function onMatchInput(e){
       return;
     }
     if(!isAdmin() && isKO && !player.champion){
-      inp.value = "";
-      alert(CHAMP_MSG);
-      return;
+      var _koM = findMatch(mid, true);
+      if(_koM && _koM.round !== "R32"){ // R32 = dieciseisavos permitido sin campeon
+        inp.value = "";
+        alert(CHAMP_MSG);
+        return;
+      }
     }
     if(!player.preds) player.preds = {};
     if(!player.preds[mid]) player.preds[mid] = {h:"",a:"",adv:""};
@@ -581,7 +587,7 @@ function renderHoy(){
   var p = myPlayer();
   var html = "";
   if(p && !p.champion){
-    html += '<div class="warn">🏆 ¡ATENCIÓN '+esc(p.name.toUpperCase())+'! Aún no ingresas tu CAMPEÓN del Mundial. Es <b>obligatorio</b> para pronosticar los dieciseisavos. Ve a ✏️ Mis Pronósticos.</div>';
+    html += '<div class="warn">🏆 ¡ATENCIÓN '+esc(p.name.toUpperCase())+'! Aún no ingresas tu CAMPEÓN del Mundial. Es <b>obligatorio</b> para pronosticar los octavos de final. Ve a ✏️ Mis Pronósticos.</div>';
   }
   html += '<div class="card"><h2>📅 Partidos de hoy — '+hoy+'</h2>';
   if(!all.length){
@@ -673,7 +679,7 @@ function renderPron(){
   html += '<div class="card"><h2>🏆 Tu campeón del Mundial (+'+S.config.champBonus+' pts)</h2><div class="row">'
     +'<select id="champSel" '+(chLock?"disabled":"")+' onchange="setChampion(this.value)"><option value="">— Sin elegir —</option>'+champOpts+'</select>'
     +(p.champion?('<span style="font-size:1.5rem">'+flag(p.champion)+'</span>'):'')
-    +'</div><p class="pill" style="margin-top:8px">'+(chLock?"🔒 Elección cerrada (comenzaron los dieciseisavos).":"Obligatorio antes de los dieciseisavos · se cierra 1 h antes del primer cruce.")+'</p></div>';
+    +'</div><p class="pill" style="margin-top:8px">'+(chLock?"🔒 Elección cerrada (comenzaron los octavos).":"Obligatorio antes de los octavos · se cierra 1 h antes del primer partido de octavos.")+'</p></div>';
 
   html += '<h2 style="margin:10px 4px; color:var(--field); font-size:1rem">🌎 Fase de grupos · 11 al 27 de junio</h2>';
   Object.keys(GROUPS).forEach(function(g){
@@ -683,7 +689,7 @@ function renderPron(){
     html += '</div></details>';
   });
   html += '<h2 style="margin:16px 4px; color:var(--field); font-size:1rem">🔥 Fase eliminatoria · 28 de junio al 19 de julio</h2>'
-    +'<div class="notice">Los cruces aparecen automáticamente al cerrarse cada ronda. En caso de empate, elige quién avanza. 🏆 Campeón obligatorio antes de los dieciseisavos.</div>';
+    +'<div class="notice">Los cruces aparecen automáticamente al cerrarse cada ronda. En caso de empate, elige quién avanza. 🏆 Campeón obligatorio antes de los octavos de final.</div>';
   KO_ROUNDS.forEach(function(r){
     var ms = KO_MATCHES.filter(function(m){ return m.round===r.key; });
     var defined = ms.filter(function(m){ return koLabel(m).defined; });
@@ -700,7 +706,7 @@ function setChampion(v){
   var p = isAdmin() ? getPlayer(currentPlayer) : myPlayer();
   if(!p) return;
   if(!isAdmin() && champLocked()){
-    alert("🔒 La elección de campeón está cerrada: comenzaron los dieciseisavos.");
+    alert("🔒 La elección de campeón está cerrada: comenzaron los octavos de final.");
     var sel = $("#champSel"); if(sel) sel.value = p.champion||"";
     return;
   }
@@ -787,15 +793,20 @@ function syncESPN(manual){
       if(!round) return;
       var slots = KO_MATCHES.filter(function(m){ return m.round===round.key; });
       var slot=null;
-      slots.forEach(function(m){
-        var t=S.koTeams[m.id];
-        if(t && ((t.home===info.home&&t.away===info.away)||(t.home===info.away&&t.away===info.home))) slot=m;
-      });
-      if(!slot) slots.forEach(function(m){ if(slot) return; var t=S.koTeams[m.id]; if(!t || (!t.home && !t.away)) slot=m; });
+      // (a) emparejar por HORA de inicio: es lo mas confiable y respeta el orden del cuadro
+      slots.forEach(function(m){ if(slot) return; var u=kickoff(m.id); if(u && Date.parse(u)===ts) slot=m; });
+      // (b) por equipos reales ya asignados
+      if(!slot) slots.forEach(function(m){ if(slot) return; var t=S.koTeams[m.id]; if(t && ((t.home===info.home&&t.away===info.away)||(t.home===info.away&&t.away===info.home))) slot=m; });
+      // (c) primer slot sin paises reales (vacio o con placeholder de ESPN tipo "Group A 2nd Place")
+      if(!slot) slots.forEach(function(m){ if(slot) return; var t=S.koTeams[m.id]; var real=t&&isRealTeam(t.home)&&isRealTeam(t.away); if(!real) slot=m; });
       if(!slot) return;
+      // Solo fijamos los equipos cuando ESPN ya entrega paises reales; si son placeholders, no tocamos.
+      if(isRealTeam(info.home) && isRealTeam(info.away)){
+        var prev = S.koTeams[slot.id]||{};
+        if(!(prev.home===info.away && prev.away===info.home)) S.koTeams[slot.id] = {home:info.home, away:info.away};
+      }
       var t = S.koTeams[slot.id]||{};
-      if(!(t.home===info.away && t.away===info.home)) S.koTeams[slot.id] = {home:info.home, away:info.away};
-      applyEvent(slot.id, info, S.koTeams[slot.id].home===info.home);
+      applyEvent(slot.id, info, t.home===info.home);
     });
     var fin = S.results["FIN1"];
     if(fin && !emptyVal(fin.h)){
@@ -981,7 +992,7 @@ function renderReglas(){
   +'</table></div>'
   +'<div class="card"><h2>🔒 Cierres</h2><p style="font-size:.9rem; line-height:1.7">'
   +'⏱️ Cada pronóstico se puede ingresar o modificar <b>hasta 1 hora antes</b> del partido (hora chilena). Después queda sellado.<br>'
-  +'🏆 El <b>campeón es obligatorio</b>: debes ingresarlo antes de pronosticar los dieciseisavos.<br>'
+  +'🏆 El <b>campeón es obligatorio</b>: debes ingresarlo antes de pronosticar los octavos de final.<br>'
   +'🔑 Cada participante entra con su contraseña y solo edita <b>sus propios</b> pronósticos.<br>'
   +'⚽ Los resultados oficiales se cargan automáticamente al término de cada partido (ESPN); el admin puede corregirlos.</p></div>'
   +'<div class="card"><h2>🌎 El torneo</h2><p style="font-size:.9rem; line-height:1.7">Primera Copa del Mundo con 48 selecciones y 3 anfitriones: 🇨🇦 Canadá, 🇲🇽 México y 🇺🇸 Estados Unidos. 104 partidos, 16 ciudades sede, del 11 de junio (Estadio Azteca) al 19 de julio de 2026 (final en el MetLife Stadium, Nueva Jersey). Desempate de la polla: más marcadores exactos.</p></div>';
